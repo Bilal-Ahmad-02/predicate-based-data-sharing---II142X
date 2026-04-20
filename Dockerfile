@@ -20,8 +20,9 @@ RUN npm install --ignore-scripts
 # Copy circuits
 COPY circuits/ ./circuits/
 
-# Build circuits
-RUN chmod +x circuits/build-circuits.sh \
+# Build circuits (sed strips Windows CRLF line endings)
+RUN sed -i 's/\r$//' circuits/build-circuits.sh \
+    && chmod +x circuits/build-circuits.sh \
     && bash circuits/build-circuits.sh
 
 # Application
