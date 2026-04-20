@@ -8,7 +8,8 @@ include "../node_modules/circomlib/circuits/comparators.circom";
 // Output:         valid (1 if location === target, 0 otherwise)
 // Constraint:     valid === 1 (proof fails if location doesn't match)
 //
-// Encoding: ISO location codes are converted to integers:
+// Encoding: ISO location codes are converted to integers,
+// some examples:
 //   'SE' → 83 * 256 + 69 = 21317
 //   'US' → 85 * 256 + 83 = 21843
 //   'DE' → 68 * 256 + 69 = 17477
