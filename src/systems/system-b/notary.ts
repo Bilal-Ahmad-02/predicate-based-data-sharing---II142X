@@ -2,11 +2,11 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import {
-  buildGreaterEqOBDD,
+  buildCombinedOBDD,
   getRootId,
-  TERMINAL_FALSE_ID,
-  TERMINAL_TRUE_ID,
+  TOTAL_BITS,
 } from './obdd.js';
+import { locationToInt } from '../../shared/types.js';
 import type {
   OBDDNode,
   LevelKeys,
@@ -33,10 +33,13 @@ function xorBuffers(a: Buffer, b: Buffer): Buffer {
 export class NotaryB {
   // Build a commitment for the age predicate (age >= threshold).
   setup(
-    predicate: PredicateConfig = { ageThreshold: 18, targetLocation: 'SE' },
-    numBits: number = 8
+    predicate: PredicateConfig = { ageThreshold: 18, targetLocation: 'SE' }
   ): PredicateCommitment {
-    const obdd = buildGreaterEqOBDD(predicate.ageThreshold, numBits);
+    const numBits = TOTAL_BITS;
+    const obdd = buildCombinedOBDD(
+      predicate.ageThreshold,
+      locationToInt(predicate.targetLocation)
+    );
     const rootId = getRootId(obdd);
 
     // Generate random keys {L_i, R_i} for each level

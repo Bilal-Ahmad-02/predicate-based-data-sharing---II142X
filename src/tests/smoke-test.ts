@@ -93,12 +93,12 @@ async function testSystemB(): Promise<void> {
   const seller = new SellerB();
   const buyer = new BuyerB();
 
-  const commitment = notary.setup(DEFAULT_PREDICATE, 8);
+  const commitment = notary.setup(DEFAULT_PREDICATE);
   assert(commitment.rootHash.length === 32, 'Root hash is 32 bytes (SHA-256)');
-  assert(commitment.levelKeys.length === 8, '8 level keys (8-bit age)');
+  assert(commitment.levelKeys.length === 24, '24 level keys (8-bit age + 16-bit location)');
 
   const user1 = { id: 1, age: 25, location: 'SE' };
-  const witness1 = seller.generateWitness(user1, commitment, 8);
+  const witness1 = seller.generateWitness(user1, commitment);
   assert(witness1.result === true, 'Witness result: age=25 >= 18');
 
   const verification1 = buyer.verify(witness1, commitment.rootHash);
@@ -106,7 +106,7 @@ async function testSystemB(): Promise<void> {
   assert(verification1.result === true, 'Predicate result is true');
 
   const user2 = { id: 2, age: 17, location: 'SE' };
-  const witness2 = seller.generateWitness(user2, commitment, 8);
+  const witness2 = seller.generateWitness(user2, commitment);
   assert(witness2.result === false, 'Witness result: age=17 < 18');
 
   const verification2 = buyer.verify(witness2, commitment.rootHash);
@@ -114,12 +114,30 @@ async function testSystemB(): Promise<void> {
   assert(verification2.result === false, 'But predicate result is false');
 
   const user3 = { id: 3, age: 18, location: 'SE' };
-  const witness3 = seller.generateWitness(user3, commitment, 8);
+  const witness3 = seller.generateWitness(user3, commitment);
   assert(witness3.result === true, 'Witness result: age=18 >= 18');
 
   const verification3 = buyer.verify(witness3, commitment.rootHash);
   assert(verification3.verified === true, 'Root hash verifies for edge case');
-  assert(verification3.result === true, 'Predicate holds for age=18');
+  assert(verification3.result === true, 'Predicate holds for age=18, location=SE');
+
+  // Location mismatch — age passes but location fails
+  const user4 = { id: 4, age: 25, location: 'US' };
+  const witness4 = seller.generateWitness(user4, commitment);
+  assert(witness4.result === false, 'Witness result: location=US ≠ SE');
+
+  const verification4 = buyer.verify(witness4, commitment.rootHash);
+  assert(verification4.verified === true, 'Root hash verifies for location mismatch');
+  assert(verification4.result === false, 'Predicate fails: wrong location');
+
+  // Both age and location fail
+  const user5 = { id: 5, age: 15, location: 'US' };
+  const witness5 = seller.generateWitness(user5, commitment);
+  assert(witness5.result === false, 'Witness result: age=15, location=US — both fail');
+
+  const verification5 = buyer.verify(witness5, commitment.rootHash);
+  assert(verification5.verified === true, 'Root hash verifies even when both fail');
+  assert(verification5.result === false, 'Predicate fails: age and location wrong');
 
   // Tamper test
   const tamperedWitness = { ...witness1, result: false, leafHash: Buffer.alloc(32, 0xFF) };
@@ -131,7 +149,7 @@ async function testSystemB(): Promise<void> {
   let allCorrect = true;
   for (let age = 0; age <= 80; age++) {
     const user = { id: age, age, location: 'SE' };
-    const witness = seller.generateWitness(user, commitment, 8);
+    const witness = seller.generateWitness(user, commitment);
     const verification = buyer.verify(witness, commitment.rootHash);
     const expected = age >= 18;
     if (witness.result !== expected || !verification.verified) {
@@ -178,7 +196,7 @@ async function testBenchmarkIntegration(): Promise<void> {
   const sellerB = new SellerB();
   const buyerB = new BuyerB();
 
-  const commitment = notaryB.setup(DEFAULT_PREDICATE, 8);
+  const commitment = notaryB.setup(DEFAULT_PREDICATE);
 
   for (const user of users) {
     const { latencyNs: latA } = await measureExecution(() => {
@@ -187,7 +205,7 @@ async function testBenchmarkIntegration(): Promise<void> {
     });
 
     const { latencyNs: latB } = await measureExecution(() => {
-      const witness = sellerB.generateWitness(user, commitment, 8);
+      const witness = sellerB.generateWitness(user, commitment);
       return buyerB.verify(witness, commitment.rootHash);
     });
 

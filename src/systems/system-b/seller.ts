@@ -3,7 +3,8 @@
 // can use to reconstruct the root hash and verify against the commitment.
 
 import { createHash } from 'node:crypto';
-import { getRootId, TERMINAL_FALSE_ID, TERMINAL_TRUE_ID } from './obdd.js';
+import { getRootId, TOTAL_BITS, LOCATION_BITS } from './obdd.js';
+import { locationToInt } from '../../shared/types.js';
 import type {
   UserRecord,
   PredicateCommitment,
@@ -23,8 +24,7 @@ export class SellerB {
   // without revealing the actual age to the Buyer.
   generateWitness(
     user: UserRecord,
-    commitment: PredicateCommitment,
-    numBits: number = 8
+    commitment: PredicateCommitment
   ): PredicateWitness {
     const { obdd, levelKeys, auxValues } = commitment;
 
@@ -34,7 +34,8 @@ export class SellerB {
     }
 
     const rootId = getRootId(obdd);
-    const inputValue = user.age;
+    const numBits = TOTAL_BITS;
+    const inputValue = (user.age << LOCATION_BITS) | locationToInt(user.location);
 
     // Traverse the OBDD from root to terminal, collecting witness data
     const pathAux: Buffer[] = [];

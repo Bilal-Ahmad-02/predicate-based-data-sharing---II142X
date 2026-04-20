@@ -196,7 +196,7 @@ async function benchmarkSystemB(
 
   console.log('    [B] Setup: building commitment...');
   const setupStart = process.hrtime.bigint();
-  const commitment: PredicateCommitment = notary.setup(PREDICATE, 8);
+  const commitment: PredicateCommitment = notary.setup(PREDICATE);
   const setupTime = process.hrtime.bigint() - setupStart;
   console.log(`    [B] Setup complete in ${formatNs(setupTime)}`);
 
@@ -207,7 +207,7 @@ async function benchmarkSystemB(
     const user = users[i];
 
     const { result, latencyNs, cpuTimeMs } = await measureExecution(() => {
-      const witness = seller.generateWitness(user, commitment, 8);
+      const witness = seller.generateWitness(user, commitment);
       const verification = buyer.verify(witness, commitment.rootHash);
       return { witness, verification };
     });
@@ -421,9 +421,9 @@ async function warmup(enableZkp: boolean): Promise<void> {
   const notaryB = new NotaryB();
   const sellerB = new SellerB();
   const buyerB = new BuyerB();
-  const commitment = notaryB.setup(PREDICATE, 8);
+  const commitment = notaryB.setup(PREDICATE);
   for (const user of users) {
-    const witness = sellerB.generateWitness(user, commitment, 8);
+    const witness = sellerB.generateWitness(user, commitment);
     buyerB.verify(witness, commitment.rootHash);
   }
   console.log('  [Warmup] System B done');
